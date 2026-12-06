@@ -1,5 +1,3 @@
-# Put this file at .github/workflows/wasm.yml in your fork of Patricia, and put
-# apply_wasm_patch.py and glue.js in a folder called wasm/ at the top of the fork.
 name: patricia-wasm
 on: workflow_dispatch
 jobs:
@@ -13,11 +11,19 @@ jobs:
       - name: Patch and build
         run: |
           set -e
-          python3 wasm/apply_wasm_patch.py src
+          SRC=$(dirname "$(find . -name patricia.cpp | head -n1)")
+          if [ ! -f "$SRC/patricia.cpp" ]; then
+            echo "patricia.cpp not found. Repository contents:"
+            ls -R . | head -80
+            exit 1
+          fi
+          echo "source folder: $SRC"
+          ls "$SRC"
+          python3 wasm/apply_wasm_patch.py "$SRC"
           NETS=$(dirname "$(find . -name fingolfin.nnue | head -n1)")
           echo "nets folder: $NETS"
           mkdir -p out
-          em++ -O3 -ffast-math -std=c++20 src/patricia.cpp -o out/patricia.js \
+          em++ -O3 -ffast-math -std=c++20 "$SRC/patricia.cpp" -o out/patricia.js \
             -sENVIRONMENT=worker -sALLOW_MEMORY_GROWTH=1 \
             -sINITIAL_MEMORY=134217728 -sSTACK_SIZE=8388608 \
             -sEXPORTED_FUNCTIONS=_main,_uci_command \
