@@ -1,0 +1,33 @@
+# Put this file at .github/workflows/wasm.yml in your fork of Patricia, and put
+# apply_wasm_patch.py and glue.js in a folder called wasm/ at the top of the fork.
+name: patricia-wasm
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: mymindstorm/setup-emsdk@v14
+      - name: Patch and build
+        run: |
+          set -e
+          python3 wasm/apply_wasm_patch.py src
+          NETS=$(dirname "$(find . -name fingolfin.nnue | head -n1)")
+          echo "nets folder: $NETS"
+          mkdir -p out
+          em++ -O3 -ffast-math -std=c++20 src/patricia.cpp -o out/patricia.js \
+            -sENVIRONMENT=worker -sALLOW_MEMORY_GROWTH=1 \
+            -sINITIAL_MEMORY=134217728 -sSTACK_SIZE=8388608 \
+            -sEXPORTED_FUNCTIONS=_main,_uci_command \
+            -sEXPORTED_RUNTIME_METHODS=ccall \
+            --pre-js wasm/glue.js \
+            --preload-file "$NETS/fingolfin.nnue@/nets/fingolfin.nnue" \
+            --preload-file "$NETS/finarfin.nnue@/nets/finarfin.nnue" \
+            --preload-file "$NETS/feanor.nnue@/nets/feanor.nnue"
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: patricia-wasm
+          path: out
