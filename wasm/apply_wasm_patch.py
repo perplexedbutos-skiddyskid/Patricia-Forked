@@ -97,9 +97,15 @@ inline const unsigned char *wasm_load_net(const char *file) {
     emscripten_throw_string(("network file too short: " + path).c_str());
   return mem;
 }
-#define g_nnueData wasm_load_net("fingolfin.nnue")
-#define g_nnue2Data wasm_load_net("finarfin.nnue")
-#define g_nnue3Data wasm_load_net("feanor.nnue")
+// Each net is loaded once and cached, however often the engine asks for it.
+inline const unsigned char *wasm_net(int index, const char *file) {
+  static const unsigned char *cache[3] = {nullptr, nullptr, nullptr};
+  if (!cache[index]) cache[index] = wasm_load_net(file);
+  return cache[index];
+}
+#define g_nnueData wasm_net(0, "fingolfin.nnue")
+#define g_nnue2Data wasm_net(1, "finarfin.nnue")
+#define g_nnue3Data wasm_net(2, "feanor.nnue")
 #else
 ''' + old_incbin + '#endif\n'
 t = replace_once(t, old_incbin, new_incbin, "nnue.h incbin")
